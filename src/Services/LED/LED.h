@@ -484,7 +484,7 @@ public:
 	}
 
 	bool waitFor(RGBs led, TickType_t wait = portMAX_DELAY){
-		if(!rgbs->isValid()){
+		if(!rgbs.isValid()){
 			return true;
 		}
 
