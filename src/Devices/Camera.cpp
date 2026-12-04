@@ -43,7 +43,9 @@ esp_err_t Camera::init(){
 		config.jpeg_quality = 12;
 	}
 
-	gpio->write((gpio_num_t) config.pin_pwdn, false);
+	if(config.pin_pwdn >= 0){
+		gpio->write((gpio_num_t) config.pin_pwdn, false);
+	}
 
 
 	auto lock = i2c->lockBus();
@@ -87,7 +89,9 @@ void Camera::deinit(){
 		esp_camera_deinit();
 	}
 
-	gpio->write((gpio_num_t) config.pin_pwdn, true);
+	if(config.pin_pwdn >= 0){
+		gpio->write((gpio_num_t) config.pin_pwdn, true);
+	}
 }
 
 camera_fb_t* Camera::getFrame(){

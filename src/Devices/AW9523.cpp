@@ -158,9 +158,9 @@ void AW9523::setInterrupt(uint8_t pin, bool enabled){
 	uint8_t& intReg = regs.intr[AW_IT(pin)];
 
 	if(enabled){
-		intReg |= mask;
-	}else{
 		intReg &= ~mask;
+	}else{
+		intReg |= mask;
 	}
 
 	writeReg(reg, intReg);
