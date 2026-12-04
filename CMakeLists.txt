@@ -54,6 +54,10 @@ set(EXCLUDED_ITEMS
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Drivers/Input/InputTouchGPIO.h"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Drivers/Output/OutputMCPWM.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Drivers/Output/OutputMCPWM.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/WS2812B.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/WS2812B.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Drivers/Output/OutputWS2812B.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Drivers/Output/OutputWS2812B.h"
         CACHE INTERNAL "" FORCE)
 
 foreach(SRC IN LISTS SRC_DIRS)
@@ -153,6 +157,10 @@ endif()
 # MCPWM specific
 if(CONFIG_CMF_MCPWM)
 list(APPEND SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/Drivers/Output/OutputMCPWM.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/Drivers/Output/OutputMCPWM.h")
+endif()
+
+if(CONFIG_CMF_WS2812B)
+    list(APPEND SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/WS2812B.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/WS2812B.h" "${CMAKE_CURRENT_SOURCE_DIR}/src/Drivers/Output/OutputWS2812B.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/Drivers/Output/OutputWS2812B.h")
 endif()
 
 set(REQUIRED_COMPONENTS "esp_timer" "driver" "spiffs" "esp_adc" "esp_wifi" CACHE INTERNAL "" FORCE)

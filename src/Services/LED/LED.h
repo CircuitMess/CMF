@@ -425,6 +425,11 @@ public:
 		monos->reg(led, { pin });
 	}
 
+	template<size_t Count>
+	void reg(Monos led, const std::array<OutputPin, Count>& pins) noexcept requires (Count == 1){
+		monos->reg(led, pins);
+	}
+
 	void reg(const std::vector<std::pair<Monos, OutputPin>>& monoRegs){
 		for(const auto& entry: monoRegs){
 			reg(entry.first, entry.second);
@@ -433,6 +438,11 @@ public:
 
 	void reg(RGBs led, OutputPin pin_r, OutputPin pin_g, OutputPin pin_b) noexcept{
 		rgbs->reg(led, { pin_r, pin_g, pin_b });
+	}
+
+	template<size_t Count>
+	void reg(RGBs led, const std::array<OutputPin, Count>& pins) noexcept requires (Count == 3){
+		rgbs->reg(led, pins);
 	}
 
 	void reg(const std::vector<std::tuple<RGBs, OutputPin, OutputPin, OutputPin>>& rgbRegs){
