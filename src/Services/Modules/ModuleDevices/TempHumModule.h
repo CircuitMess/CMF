@@ -1,14 +1,23 @@
-#ifndef CMF_RM_TEMPHUMMODULE_H
-#define CMF_RM_TEMPHUMMODULE_H
+#ifndef CMF_TEMPHUMMODULE_H
+#define CMF_TEMPHUMMODULE_H
 
 #include "Object/Class.h"
 #include "Services/Modules/ModuleDevice.h"
+#include <array>
 
-class RM_TempHumModule : public ModuleDevice {
-	GENERATED_BODY(RM_TempHumModule, ModuleDevice, CONSTRUCTOR_PACK(const Modules::BusPins&))
+class TempHumModule : public ModuleDevice {
+	GENERATED_BODY(TempHumModule, ModuleDevice, CONSTRUCTOR_PACK(const Modules::BusPins&))
 
 public:
-	RM_TempHumModule(const Modules::BusPins& busPins = {});
+	struct Config {
+		uint8_t i2cAddress;
+	};
+
+	static constexpr Modules::Type ModuleType = Modules::Type::TempHum;
+
+	static std::array<Modules::PinMode, Modules::BusPins::IOCount> PinModes(const Config& config);
+
+	TempHumModule(const Modules::BusPins& busPins = {}, const Config& config = {});
 
 	/**
 	 * Fetches new data from sensor
@@ -29,7 +38,6 @@ public:
 
 
 private:
-	static constexpr uint8_t Addr = 0x38;
 	std::unique_ptr<I2CDevice> i2c;
 
 	int16_t temp = 0;
@@ -43,4 +51,4 @@ private:
 };
 
 
-#endif //CMF_RM_TEMPHUMMODULE_H
+#endif //CMF_TEMPHUMMODULE_H

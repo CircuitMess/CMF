@@ -1,4 +1,4 @@
-#include "RM_IRModule.h"
+#include "IRModule.h"
 #include <driver/rmt_tx.h>
 #include <driver/rmt_rx.h>
 #include <driver/rmt_encoder.h>
@@ -11,7 +11,7 @@
 #include <cstring>
 #include <algorithm>
 
-static constexpr const char* TAG = "RM_IRModule";
+static constexpr const char* TAG = "IRModule";
 
 static constexpr uint32_t RMTResolutionHz = 1000000; // 1 MHz = 1 µs per tick
 static constexpr uint32_t IRCarrierHz = 38000;
@@ -60,33 +60,41 @@ bool onRecvDone(rmt_channel_handle_t channel, const rmt_rx_done_event_data_t* da
 
 }
 
-RM_IRModule::RM_IRModule(const Modules::BusPins& busPins) : Super(Modules::Type::RM_IR, busPins){
+std::array<Modules::PinMode, Modules::BusPins::IOCount> IRModule::PinModes(const Config& config){
+	std::array<Modules::PinMode, Modules::BusPins::IOCount> modes = {};
+	modes[config.rxPin] = Modules::PinMode::Input;
+	modes[config.txPin] = Modules::PinMode::Output;
+
+	return modes;
+}
+
+IRModule::IRModule(const Modules::BusPins& busPins, const Config& config) : Super(ModuleType, busPins), config(config){
 	write(false);
 }
 
-void RM_IRModule::write(bool state){
-	if(pins.subAddressPins[1].outputDriver){
-		pins.subAddressPins[1].outputDriver->write(pins.subAddressPins[1].outputPort, state);
+void IRModule::write(bool state){
+	if(pins.subAddressPins[config.txPin].outputDriver){
+		pins.subAddressPins[config.txPin].outputDriver->write(pins.subAddressPins[config.txPin].outputPort, state);
 	}
 }
 
-bool RM_IRModule::read(){
-	if(pins.subAddressPins[0].inputDriver){
-		return pins.subAddressPins[0].inputDriver->read(pins.subAddressPins[0].outputPort);
+bool IRModule::read(){
+	if(pins.subAddressPins[config.rxPin].inputDriver){
+		return pins.subAddressPins[config.rxPin].inputDriver->read(pins.subAddressPins[config.rxPin].inputPort);
 	}
 
 	return false;
 }
 
-gpio_num_t RM_IRModule::getInputGPIO() const{
-	return static_cast<gpio_num_t>(pins.subAddressPins[0].inputPort);
+gpio_num_t IRModule::getInputGPIO() const{
+	return static_cast<gpio_num_t>(pins.subAddressPins[config.rxPin].inputPort);
 }
 
-gpio_num_t RM_IRModule::getOutputGPIO() const{
-	return static_cast<gpio_num_t>(pins.subAddressPins[1].outputPort);
+gpio_num_t IRModule::getOutputGPIO() const{
+	return static_cast<gpio_num_t>(pins.subAddressPins[config.txPin].outputPort);
 }
 
-bool RM_IRModule::captureBurst(IRCapture& out, uint32_t firstFrameTimeoutMs, uint32_t burstWindowMs){
+bool IRModule::captureBurst(IRCapture& out, uint32_t firstFrameTimeoutMs, uint32_t burstWindowMs){
 	out.count = 0;
 
 	const gpio_num_t rxPin = getInputGPIO();
@@ -97,8 +105,8 @@ bool RM_IRModule::captureBurst(IRCapture& out, uint32_t firstFrameTimeoutMs, uin
 	auto restorePin = [this, rxPin](){
 		// Reset the pin fully before reconnecting LEDC so it sees a clean state.
 		gpio_reset_pin(rxPin);
-		if(pins.subAddressPins[0].outputDriver){
-			pins.subAddressPins[0].outputDriver->registerOutput({ pins.subAddressPins[0].outputPort });
+		if(pins.subAddressPins[config.rxPin].outputDriver){
+			pins.subAddressPins[config.rxPin].outputDriver->registerOutput({ pins.subAddressPins[config.rxPin].outputPort });
 		}
 	};
 
@@ -201,7 +209,7 @@ bool RM_IRModule::captureBurst(IRCapture& out, uint32_t firstFrameTimeoutMs, uin
 	return out.count > 0;
 }
 
-void RM_IRModule::sendIR(const rmt_symbol_word_t* frame, uint16_t frameCount, uint8_t sendCount,
+void IRModule::sendIR(const rmt_symbol_word_t* frame, uint16_t frameCount, uint8_t sendCount,
 						 uint32_t periodUs, uint32_t carrierHz, uint8_t carrierDutyPct){
 	if(!frame || frameCount == 0){
 		return;

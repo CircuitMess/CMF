@@ -32,24 +32,27 @@ set(EXCLUDED_ITEMS
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Audio/Audio.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Audio/AudioSource.h"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Audio/AudioGenerator.h"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDefs.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDefs.h"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevice.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevice.h"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleService.h"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleType.h"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_CO2Sensor.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_CO2Sensor.h"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_IRModule.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_IRModule.h"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_LEDModule.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_LEDModule.h"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_MotionSensor.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_MotionSensor.h"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_Perfboard.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_Perfboard.h"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_TempHumModule.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_TempHumModule.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/TempHumModule.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/TempHumModule.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/LEDModule.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/LEDModule.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/MotionModule.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/MotionModule.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/CO2Module.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/CO2Module.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/IRModule.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/IRModule.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/PerfboardModule.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/PerfboardModule.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/PhotoresModule.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/PhotoresModule.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/AccelerometerModule.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/AccelerometerModule.h"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Drivers/Input/InputTouchGPIO.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Drivers/Input/InputTouchGPIO.h"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Drivers/Output/OutputMCPWM.cpp"
@@ -76,42 +79,51 @@ set(LIBS_INCL "${CMAKE_CURRENT_SOURCE_DIR}/lib/glm/glm" "${CMAKE_CURRENT_SOURCE_
 # Modules
 if(CONFIG_CMF_MODULES)
     list(APPEND SOURCES
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDefs.cpp"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDefs.h"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevice.cpp"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevice.h"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleService.h"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleType.h")
 
-    if(CONFIG_RM_TempHum)
+    if(CONFIG_CMF_MODULE_TEMPHUM)
         list(APPEND SOURCES
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_TempHumModule.cpp"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_TempHumModule.h")
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/TempHumModule.cpp"
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/TempHumModule.h")
     endif()
-    if(CONFIG_RM_LED)
+    if(CONFIG_CMF_MODULE_LED)
         list(APPEND SOURCES
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_LEDModule.cpp"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_LEDModule.h")
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/LEDModule.cpp"
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/LEDModule.h")
     endif()
-    if(CONFIG_RM_Motion)
+    if(CONFIG_CMF_MODULE_MOTION)
         list(APPEND SOURCES
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_MotionSensor.cpp"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_MotionSensor.h")
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/MotionModule.cpp"
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/MotionModule.h")
     endif()
-    if(CONFIG_RM_CO2)
+    if(CONFIG_CMF_MODULE_CO2)
         list(APPEND SOURCES
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_CO2Sensor.cpp"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_CO2Sensor.h")
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/CO2Module.cpp"
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/CO2Module.h")
     endif()
-    if(CONFIG_RM_IR)
+    if(CONFIG_CMF_MODULE_IR)
         list(APPEND SOURCES
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_IRModule.cpp"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_IRModule.h")
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/IRModule.cpp"
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/IRModule.h")
     endif()
-    if(CONFIG_RM_PerfBoard)
+    if(CONFIG_CMF_MODULE_PERFBOARD)
         list(APPEND SOURCES
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_Perfboard.cpp"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/RM_Perfboard.h")
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/PerfboardModule.cpp"
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/PerfboardModule.h")
+    endif()
+    if(CONFIG_CMF_MODULE_PHOTORES)
+        list(APPEND SOURCES
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/PhotoresModule.cpp"
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/PhotoresModule.h")
+    endif()
+    if(CONFIG_CMF_MODULE_ACCELEROMETER)
+        list(APPEND SOURCES
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/AccelerometerModule.cpp"
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Modules/ModuleDevices/AccelerometerModule.h")
     endif()
 endif()
 

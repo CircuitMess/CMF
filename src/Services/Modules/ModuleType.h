@@ -9,23 +9,29 @@ namespace Modules {
 
 enum class Type : uint8_t {
 	Unknown = 0,
-#ifdef CONFIG_RM_TempHum
-	RM_TempHum,
+#ifdef CONFIG_CMF_MODULE_TEMPHUM
+	TempHum,
 #endif
-#ifdef CONFIG_RM_LED
-	RM_LED,
+#ifdef CONFIG_CMF_MODULE_LED
+	LED,
 #endif
-#ifdef CONFIG_RM_Motion
-	RM_Motion,
+#ifdef CONFIG_CMF_MODULE_MOTION
+	Motion,
 #endif
-#ifdef CONFIG_RM_CO2
-	RM_CO2,
+#ifdef CONFIG_CMF_MODULE_CO2
+	CO2,
 #endif
-#ifdef CONFIG_RM_IR
-	RM_IR,
+#ifdef CONFIG_CMF_MODULE_IR
+	IR,
 #endif
-#ifdef CONFIG_RM_PerfBoard
-	RM_PerfBoard,
+#ifdef CONFIG_CMF_MODULE_PERFBOARD
+	PerfBoard,
+#endif
+#ifdef CONFIG_CMF_MODULE_PHOTORES
+	PhotoRes,
+#endif
+#ifdef CONFIG_CMF_MODULE_ACCELEROMETER
+	Accelerometer,
 #endif
 
 	COUNT
@@ -41,9 +47,20 @@ struct IOPin {
 	int outputPort;
 };
 struct BusPins {
+	static constexpr uint8_t IOCount = 6;
+
 	InputPin addr[6], detPins[2];
 	I2CMaster* i2c;
-	IOPin subAddressPins[6];
+	IOPin subAddressPins[IOCount];
+};
+
+/**
+ * Enumeration of pin modes for specific UMAX modules bus pin.
+ *
+ * If pin is unused, leave it at default (None)
+ */
+enum class PinMode : uint8_t {
+	None, Input, Output
 };
 
 }

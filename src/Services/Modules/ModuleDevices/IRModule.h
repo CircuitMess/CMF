@@ -1,11 +1,12 @@
-#ifndef CMF_RM_IRMODULE_H
-#define CMF_RM_IRMODULE_H
+#ifndef CMF_IRMODULE_H
+#define CMF_IRMODULE_H
 
 #include "Object/Class.h"
 #include "Services/Modules/ModuleDevice.h"
 #include <driver/gpio.h>
 #include <hal/rmt_types.h>
 #include <cstdint>
+#include <array>
 
 static constexpr uint16_t IRMaxSymbols = 128;      // demodulated envelope symbols (storage/replay)
 static constexpr uint16_t IRRawMaxSymbols = 1536;  // raw carrier cycles per frame (the module's receiver does not demodulate)
@@ -29,10 +30,19 @@ struct IRCapture {
     uint8_t count = 0;
 };
 
-class RM_IRModule : public ModuleDevice {
-	GENERATED_BODY(RM_IRModule, ModuleDevice, CONSTRUCTOR_PACK(const Modules::BusPins&))
+class IRModule : public ModuleDevice {
+	GENERATED_BODY(IRModule, ModuleDevice, CONSTRUCTOR_PACK(const Modules::BusPins&))
 public:
-	RM_IRModule(const Modules::BusPins& busPins = {});
+	struct Config {
+		uint8_t rxPin;
+		uint8_t txPin;
+	};
+
+	static constexpr Modules::Type ModuleType = Modules::Type::IR;
+
+	static std::array<Modules::PinMode, Modules::BusPins::IOCount> PinModes(const Config& config);
+
+	IRModule(const Modules::BusPins& busPins = {}, const Config& config = {});
 
 	void write(bool state);
 	bool read();
@@ -55,7 +65,10 @@ public:
 	 */
 	void sendIR(const rmt_symbol_word_t* frame, uint16_t frameCount, uint8_t sendCount,
 				uint32_t periodUs, uint32_t carrierHz = 0, uint8_t carrierDutyPct = 0);
+
+private:
+	const Config config;
 };
 
 
-#endif //CMF_RM_IRMODULE_H
+#endif //CMF_IRMODULE_H

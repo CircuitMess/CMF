@@ -43,6 +43,14 @@ public:
 		return states.at(port);
 	}
 
+	bool isInverted(int port) const noexcept{
+		if(!inversions.contains(port)){
+			return false;
+		}
+
+		return inversions.at(port);
+	}
+
 	void write(int port, float value) noexcept{
 		states[port] = value;
 		performWrite(port, getInversions()[port] ? 1.0 - value : value);
