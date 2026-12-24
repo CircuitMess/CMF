@@ -4,7 +4,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
-DEFINE_LOG(VL53L0X)
+DEFINE_LOG(VL53L0X);
 
 const std::array<VL53L0X::RegisterWrite, 80> VL53L0X::DefaultTuning = {{
 	{ 0xFF, 0x01 }, { 0x00, 0x00 }, { 0xFF, 0x00 }, { 0x09, 0x00 },

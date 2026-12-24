@@ -2,7 +2,7 @@
 #include "Periphery/I2CMaster.h"
 #include "Log/Log.h"
 
-DEFINE_LOG(AccelerometerModule)
+DEFINE_LOG(AccelerometerModule);
 
 std::array<Modules::PinMode, Modules::BusPins::IOCount> AccelerometerModule::PinModes(const Config& config){
 	return {};
