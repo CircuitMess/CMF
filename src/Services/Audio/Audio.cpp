@@ -15,6 +15,8 @@ Audio::Audio(StrongObjectPtr<I2S> i2s, bool internalStack) :
 	playSemaphore = xSemaphoreCreateBinary();
 	xSemaphoreGive(playSemaphore);
 
+	waitersMutex = xSemaphoreCreateMutex();
+
 	if(enablePin){
 		enablePin->driver->write(enablePin->port, true);
 	}
@@ -28,8 +30,10 @@ Audio::~Audio(){
 	}
 }
 
-void Audio::play(AudioGenerator* generator, std::unique_ptr<AudioSource> source){
-	if(!enabled) return;
+uint32_t Audio::play(AudioGenerator* generator, std::unique_ptr<AudioSource> source){
+	if(!enabled){
+		return 0;
+	}
 
 	if(playing){
 		internalStop();
@@ -44,25 +48,31 @@ void Audio::play(AudioGenerator* generator, std::unique_ptr<AudioSource> source)
 	generator->open(std::move(source));
 	this->currentGenerator = generator;
 
+	const uint32_t id = lastPlaybackId.fetch_add(1) + 1;
+	currentPlaybackId = id;
+
 	playing = true;
 	if(xSemaphoreTake(playSemaphore, 0) == pdFALSE){
 		CMF_LOG(Audio, LogLevel::Warning, "play semaphore shouldn't be taken!");
 	}
 
 	xSemaphoreGive(tickSemaphore);
+
+	return id;
 }
 
-void Audio::play(std::span<GenSourcePair> sources){
+uint32_t Audio::play(std::span<GenSourcePair> sources){
 	if(sources.empty()){
 		CMF_LOG(Audio, LogLevel::Warning, "Received empty sources span");
-		return;
+		return 0;
 	}
 	if(sources.size() == 1){
-		play(sources[0].first, std::move(sources[0].second));
-		return;
+		return play(sources[0].first, std::move(sources[0].second));
 	}
 
-	if(!enabled) return;
+	if(!enabled){
+		return 0;
+	}
 
 	if(playing){
 		internalStop();
@@ -80,6 +90,10 @@ void Audio::play(std::span<GenSourcePair> sources){
 	this->currentGenerator = pair.first;
 	currentGenerator->open(std::move(pair.second));
 
+	const uint32_t count = static_cast<uint32_t>(sources.size());
+	const uint32_t lastId = lastPlaybackId.fetch_add(count) + count;
+	currentPlaybackId = lastId - count + 1;
+
 	playing = true;
 	if(xSemaphoreTake(playSemaphore, 0) == pdFALSE){
 		CMF_LOG(Audio, LogLevel::Warning, "play semaphore shouldn't be taken!");
@@ -90,63 +104,68 @@ void Audio::play(std::span<GenSourcePair> sources){
 	}
 
 	xSemaphoreGive(tickSemaphore);
+
+	return lastId;
 }
 
-void Audio::enqueue(AudioGenerator* generator, std::unique_ptr<AudioSource> source){
+uint32_t Audio::enqueue(AudioGenerator* generator, std::unique_ptr<AudioSource> source){
 	if(!playing){
-		play(generator, std::move(source));
-		return;
+		return play(generator, std::move(source));
 	}
 
 	if(xSemaphoreTake(tickSemaphore, portMAX_DELAY) != pdTRUE){
 		CMF_LOG(Audio, LogLevel::Warning, "Couldn't take lock before queueing!");
-		return;
+		return 0;
 	}
 
 	//Also check after lock was taken just in case we locked after the final tick()
 	if(!playing){
 		xSemaphoreGive(tickSemaphore);
-		play(generator, std::move(source));
-		return;
+		return play(generator, std::move(source));
 	}
 
 	sourceQueue.emplace(generator, std::move(source));
+	const uint32_t id = lastPlaybackId.fetch_add(1) + 1;
 
 	xSemaphoreGive(tickSemaphore);
+
+	return id;
 }
 
-void Audio::enqueue(std::span<std::pair<AudioGenerator*, std::unique_ptr<AudioSource>>> sources){
+uint32_t Audio::enqueue(std::span<std::pair<AudioGenerator*, std::unique_ptr<AudioSource>>> sources){
 	if(sources.empty()){
 		CMF_LOG(Audio, LogLevel::Warning, "Received empty sources span");
-		return;
+		return 0;
 	}
 	if(sources.size() == 1){
-		enqueue(sources[0].first, std::move(sources[0].second));
-		return;
+		return enqueue(sources[0].first, std::move(sources[0].second));
 	}
 
 	if(!playing){
-		play(sources);
-		return;
+		return play(sources);
 	}
 
 	if(xSemaphoreTake(tickSemaphore, portMAX_DELAY) != pdTRUE){
 		CMF_LOG(Audio, LogLevel::Warning, "Couldn't take lock before queueing!");
-		return;
+		return 0;
 	}
 
 	//Also check after tick lock was taken just in case we locked after the final tick
 	if(!playing){
 		xSemaphoreGive(tickSemaphore);
-		play(sources);
-		return;
+		return play(sources);
 	}
 
 	for(int i = 0; i < sources.size(); i++){
 		sourceQueue.push(std::move(sources[i]));
 	}
 
+	const uint32_t count = static_cast<uint32_t>(sources.size());
+	const uint32_t lastId = lastPlaybackId.fetch_add(count) + count;
+
 	xSemaphoreGive(tickSemaphore);
+
+	return lastId;
 }
 
 void Audio::stop(){
@@ -191,6 +210,8 @@ void Audio::tick(float deltaTime) noexcept{
 
 		this->currentGenerator = pair.first;
 		currentGenerator->open(std::move(pair.second));
+		currentPlaybackId++;
+		notifyWaiters();
 	}
 
 	if(gain != 1.0f){
@@ -223,6 +244,19 @@ void Audio::internalStop(){
 	}
 	playing = false;
 	xSemaphoreGive(playSemaphore);
+	notifyWaiters();
+}
+
+void Audio::notifyWaiters(){
+	xSemaphoreTake(waitersMutex, portMAX_DELAY);
+
+	for(Waiter* waiter : waiters){
+		if(!isPlaying(waiter->id)){
+			xSemaphoreGive(waiter->semaphore);
+		}
+	}
+
+	xSemaphoreGive(waitersMutex);
 }
 
 void Audio::setEnabled(bool enabled){
@@ -244,9 +278,39 @@ bool Audio::isPlaying() const{
 	return playing;
 }
 
-bool Audio::waitEnd(TickType_t ticks){
-	if(xSemaphoreTake(playSemaphore, ticks) != pdTRUE) return false;
+bool Audio::isPlaying(uint32_t id) const{
+	return id != 0 && playing && id >= currentPlaybackId && id <= lastPlaybackId;
+}
 
-	xSemaphoreGive(playSemaphore);
-	return true;
+bool Audio::waitEnd(TickType_t ticks, int64_t id){
+	if(id < 0){
+		if(xSemaphoreTake(playSemaphore, ticks) != pdTRUE){
+			return false;
+		}
+
+		xSemaphoreGive(playSemaphore);
+		return true;
+	}
+
+	StaticSemaphore_t semaphoreBuffer;
+	Waiter waiter = { static_cast<uint32_t>(id), xSemaphoreCreateBinaryStatic(&semaphoreBuffer) };
+
+	xSemaphoreTake(waitersMutex, portMAX_DELAY);
+	const bool waiting = isPlaying(waiter.id);
+	if(waiting){
+		waiters.push_back(&waiter);
+	}
+	xSemaphoreGive(waitersMutex);
+
+	if(waiting){
+		xSemaphoreTake(waiter.semaphore, ticks);
+
+		xSemaphoreTake(waitersMutex, portMAX_DELAY);
+		std::erase(waiters, &waiter);
+		xSemaphoreGive(waitersMutex);
+	}
+
+	vSemaphoreDelete(waiter.semaphore);
+
+	return !isPlaying(waiter.id);
 }

@@ -2,6 +2,7 @@
 #define CMF_AUDIO_H
 
 #include <optional>
+#include <vector>
 #include "Object/Class.h"
 #include "Entity/AsyncEntity.h"
 #include "Drivers/Interface/OutputDriver.h"
@@ -21,13 +22,13 @@ public:
 
 	~Audio() override;
 
-	void play(AudioGenerator* generator, std::unique_ptr<AudioSource> source);
+	uint32_t play(AudioGenerator* generator, std::unique_ptr<AudioSource> source);
 
-	void play(std::span<std::pair<AudioGenerator*, std::unique_ptr<AudioSource>>> sources);
+	uint32_t play(std::span<std::pair<AudioGenerator*, std::unique_ptr<AudioSource>>> sources);
 
-	void enqueue(AudioGenerator* generator, std::unique_ptr<AudioSource> source);
+	uint32_t enqueue(AudioGenerator* generator, std::unique_ptr<AudioSource> source);
 
-	void enqueue(std::span<std::pair<AudioGenerator*, std::unique_ptr<AudioSource>>> sources);
+	uint32_t enqueue(std::span<std::pair<AudioGenerator*, std::unique_ptr<AudioSource>>> sources);
 
 	void stop();
 
@@ -39,12 +40,15 @@ public:
 
 	bool isPlaying() const;
 
+	bool isPlaying(uint32_t id) const;
+
 	/**
-	 * Waits for current playback to finish, or ticks timeout elapses.
+	 * Waits for a playback to finish, or ticks timeout elapses.
 	 * @param ticks Timeout, in FreeRTOS ticks
+	 * @param id Playback id returned by play() or enqueue(); -1 waits for the current playback, queue included
 	 * @return true - playback ended before timeout, false - timeouted
 	 */
-	bool waitEnd(TickType_t ticks);
+	bool waitEnd(TickType_t ticks, int64_t id = -1);
 
 	/**
 	 * bool status - true - audio started playing, false - audio stopped playing
@@ -69,13 +73,27 @@ private:
 
 	std::atomic_bool playing = false;
 
+	std::atomic<uint32_t> lastPlaybackId = 0;
+	std::atomic<uint32_t> currentPlaybackId = 0;
+
 	SemaphoreHandle_t tickSemaphore;
 
 	SemaphoreHandle_t playSemaphore;
 
+	struct Waiter {
+		uint32_t id;
+		SemaphoreHandle_t semaphore;
+	};
+
+	std::vector<Waiter*> waiters;
+
+	SemaphoreHandle_t waitersMutex;
+
 	float gain = 1.0f;
 
 	void internalStop();
+
+	void notifyWaiters();
 };
 
 #endif //CMF_AUDIO_H
