@@ -72,32 +72,34 @@ const std::array<VL53L0X::RegisterWrite, 145> VL53L0X::ThresholdTuning = {{
 VL53L0X::VL53L0X(I2CMaster* i2c, uint8_t addr) : address(addr){
 	if(!i2c){
 		CMF_LOG(VL53L0X, LogLevel::Error, "I2C master is null");
-		abort();
+		return;
 	}
 
 	if(address != DefaultAddress && i2c->probe(address) != ESP_OK){
 		dev = i2c->addDevice(DefaultAddress);
 		if(!dev){
 			CMF_LOG(VL53L0X, LogLevel::Error, "No device on default address 0x%x to assign address 0x%x to", DefaultAddress, address);
-			abort();
+			return;
 		}
 
 		writeReg(Register::I2CSlaveDeviceAddress, address);
 		if(ioError != ESP_OK){
 			CMF_LOG(VL53L0X, LogLevel::Error, "Failed assigning address 0x%x", address);
-			abort();
+			dev.reset();
+			return;
 		}
 	}
 
 	dev = i2c->addDevice(address);
 	if(!dev){
 		CMF_LOG(VL53L0X, LogLevel::Error, "I2C device is null");
-		abort();
+		return;
 	}
 
 	if(!init()){
 		CMF_LOG(VL53L0X, LogLevel::Error, "Init failed on address 0x%x", address);
-		abort();
+		dev.reset();
+		return;
 	}
 }
 
@@ -789,6 +791,11 @@ void VL53L0X::recordError(esp_err_t err){
 
 uint8_t VL53L0X::readReg(Register reg){
 	uint8_t value = 0;
+	if(!dev){
+		ioError = ESP_ERR_INVALID_STATE;
+		return value;
+	}
+
 	recordError(dev->readRegister(static_cast<uint8_t>(reg), value));
 	return value;
 }
@@ -800,10 +807,20 @@ uint16_t VL53L0X::readReg16(Register reg){
 }
 
 void VL53L0X::readMulti(Register reg, std::span<uint8_t> data){
+	if(!dev){
+		ioError = ESP_ERR_INVALID_STATE;
+		return;
+	}
+
 	recordError(dev->readRegister(static_cast<uint8_t>(reg), data));
 }
 
 void VL53L0X::writeReg(Register reg, uint8_t value){
+	if(!dev){
+		ioError = ESP_ERR_INVALID_STATE;
+		return;
+	}
+
 	recordError(dev->writeRegister(static_cast<uint8_t>(reg), value));
 }
 
@@ -818,6 +835,11 @@ void VL53L0X::writeReg32(Register reg, uint32_t value){
 }
 
 void VL53L0X::writeMulti(Register reg, std::span<const uint8_t> data){
+	if(!dev){
+		ioError = ESP_ERR_INVALID_STATE;
+		return;
+	}
+
 	recordError(dev->writeRegister(static_cast<uint8_t>(reg), data));
 }
 
