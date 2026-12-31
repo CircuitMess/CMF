@@ -13,6 +13,10 @@
 #include <mutex>
 #include <optional>
 
+/**
+ * Single-cell PMIC with charger and fuel gauge, 5 DCDC and 9 LDO rails.
+ * https://www.lcsc.com/product-detail/C3036461.html
+ */
 class AXP2101 : public Object {
 public:
 	struct Config;

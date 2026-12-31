@@ -11,6 +11,10 @@
 #include <mutex>
 #include <span>
 
+/**
+ * Time-of-Flight ranging sensor, up to 2 m.
+ * https://www.st.com/en/imaging-and-photonics-solutions/vl53l0x.html
+ */
 class VL53L0X : public Object {
 	GENERATED_BODY(VL53L0X, Object, CONSTRUCTOR_PACK(I2CMaster*, uint8_t))
 
